@@ -1,14 +1,14 @@
 # Robot Vision: Synthetic Data Generation for Object Detection
 
-A Blender pipeline that turns one photogrammetry scan of an object into a labeled synthetic dataset for object detection, plus the config to train an Ultralytics YOLO model on it. The scan is rendered under randomized cameras, poses and lighting, composited onto background photos, and saved with YOLO bounding-box labels computed from the mesh, so no manual annotation is needed. The worked example is a scanned yerba mate can.
+A Blender pipeline that turns one photogrammetry scan of an object into a labeled synthetic dataset for object detection, plus the config to train an Ultralytics YOLO model on it. The scan is rendered under randomized cameras, positions and lighting, composited onto background photos, and saved with YOLO bounding-box labels computed from the mesh, so no manual annotation is needed. The worked example is a scanned yerba mate can.
 
-I built this in summer 2025 during my research assistantship with Dr. Kevin Wedeward at Fort Lewis College, to train perception models for manipulation and inspection on the Sawyer and Baxter robots. The thermal hotspot detector from the solar-panel inspection project is not in this repository.
+I built this in summer 2025 during my research assistantship with Dr. Kevin Wedeward at Fort Lewis College. The thermal hotspot detector from the solar-panel inspection project is not in this repository.
 
 ![Training batch of synthetic yerba mate can images](yolo_model/train/train_batch0.jpg)
 
 *A training batch from the example YOLO11s run: rendered cans over random backgrounds with the generated boxes, after Ultralytics mosaic augmentation.*
 
-**Limits.** All data is synthetic. `dataset.yaml` validates on the training images, so a run with it gives no held-out score; the example run's data file is not included. Nothing here is tested on real photos. Trained weights are not included in this repository (a copy of the example run's weights is in [CV-YOLO-Inspection](https://github.com/Janga786/CV-YOLO-Inspection), `models/trained_model.zip`).
+**Limits.** All data is synthetic, and nothing here is tested on real photos. There is no held-out evaluation, so I give no accuracy figure: `dataset.yaml` validates on the training images, and the example run's data file is not included. The generator's random rotation has no effect, so the can is upright in every image. The scan includes the round board the can stood on, so the boxes cover the can and the board. Trained weights are not included in this repository (a copy of the example run's weights is in [CV-YOLO-Inspection](https://github.com/Janga786/CV-YOLO-Inspection), `models/trained_model.zip`).
 
 ## Pipeline
 
@@ -24,7 +24,7 @@ background_generator.py ── downloads real-world photos into backgrounds/
       ▼
 generate_blender.py ── headless Blender (Cycles) renders the object with
       │                randomized camera distance, focal length, elevation,
-      │                object scale/pose/position, and lighting; composites
+      │                object scale/position, and lighting; composites
       │                each render onto a random background; computes the
       │                2D bounding box by projecting mesh vertices through
       │                the camera; writes PNG + YOLO label pairs
@@ -38,7 +38,8 @@ Ultralytics YOLO training (dataset.yaml, single class)
 Key details of the generator (`generate_blender.py`):
 
 - Renders with Cycles (GPU, 128 samples) at 640 x 640 with a transparent film, then uses Blender's compositor (Alpha Over) to place the render on a randomly chosen background image.
-- Domain randomization per frame: camera radius 0.6–1.2 m, elevation 10–50 degrees, focal length 40–80 mm, object scale 1.2–1.8x, random rotation and XY placement, and a randomized sun plus point fill light (800–1500 W).
+- Domain randomization per frame: camera radius 0.6–1.2 m, elevation 10–50 degrees, focal length 40–80 mm, object scale 1.2–1.8x, random XY placement, and a randomized sun plus point fill light (800–1500 W).
+- The random rotation in `randomise_object` does nothing. The script sets Euler angles, but the imported .glb model uses quaternion rotation, so Blender ignores them.
 - Labels are computed analytically: every mesh vertex is projected into camera space and the axis-aligned extent of the visible vertices becomes the normalized YOLO box (`class cx cy w h`). Frames where the object falls outside the view are discarded and re-randomized.
 - All ranges and paths are constants in the CONFIG section at the top of the script.
 
@@ -62,7 +63,7 @@ Key details of the generator (`generate_blender.py`):
 
 ## Requirements
 
-- [Blender](https://www.blender.org/) 2.80 or newer. The generator scripts run inside Blender's bundled Python, so `bpy` does not need to be installed separately.
+- [Blender](https://www.blender.org/) 4.2, the version the generator was tested on. It stops with an error on Blender 5.0. The generator scripts run inside Blender's bundled Python, so `bpy` does not need to be installed separately.
 - Python 3.8+ for the helper script and training:
 
 ```bash

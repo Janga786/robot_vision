@@ -88,7 +88,7 @@ Edit `TEXTURE_FILE_PATH` and `OUTPUT_GLB_PATH` at the top of `apply_texture.py` 
 
 ### 2. Collect background images (optional — samples are included)
 
-`backgrounds/` ships with ten sample photos. To fetch your own set, add image URLs to the list in `background_generator.py` and run:
+`backgrounds/` ships with ten sample photos. The two example links in `background_generator.py` no longer work. To fetch your own set, replace them with other image URLs and run:
 
 ```bash
 python background_generator.py
